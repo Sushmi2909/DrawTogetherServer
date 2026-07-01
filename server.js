@@ -93,7 +93,7 @@ app.get('/api/drawings', authMiddleware, (req, res) => {
   const all = readDrawings();
   const userDrawings = all
     .filter(d => d.userId === req.user.id)
-    .map(d => ({ id: d.id, title: d.title, createdAt: d.createdAt, updatedAt: d.updatedAt, thumbnail: d.thumbnail, room: d.room }))
+    .map(d => ({ id: d.id, title: d.title, createdAt: d.createdAt, updatedAt: d.updatedAt, thumbnail: d.thumbnail, room: d.room, starred: d.starred || false }))
     .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
   res.json(userDrawings);
 });
@@ -106,7 +106,7 @@ app.get('/api/drawings/:id', authMiddleware, (req, res) => {
 });
 
 app.post('/api/drawings', authMiddleware, (req, res) => {
-  const { title, strokes, thumbnail, room } = req.body;
+  const { title, strokes, thumbnail, room, starred } = req.body;
   const now = new Date().toISOString();
   const drawing = {
     id: uuidv4(),
@@ -115,6 +115,7 @@ app.post('/api/drawings', authMiddleware, (req, res) => {
     strokes: strokes || [],
     thumbnail: thumbnail || null,
     room: room || '',
+    starred: starred || false,
     createdAt: now,
     updatedAt: now,
   };
@@ -126,11 +127,12 @@ app.put('/api/drawings/:id', authMiddleware, (req, res) => {
   const drawing = readDrawing(req.params.id);
   if (!drawing) return res.status(404).json({ error: 'Not found' });
   if (drawing.userId !== req.user.id) return res.status(403).json({ error: 'Forbidden' });
-  const { title, strokes, thumbnail, room } = req.body;
+  const { title, strokes, thumbnail, room, starred } = req.body;
   if (title !== undefined) drawing.title = title;
   if (strokes !== undefined) drawing.strokes = strokes;
   if (thumbnail !== undefined) drawing.thumbnail = thumbnail;
   if (room !== undefined) drawing.room = room;
+  if (starred !== undefined) drawing.starred = starred;
   drawing.updatedAt = new Date().toISOString();
   writeDrawing(drawing);
   res.json(drawing);
